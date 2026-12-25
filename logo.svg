@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 60 60" role="img" aria-label="Forty Dips" color="#FFF1D0">
+    <path fill="#8F1A2A" d="M-6-6h60v60H-6z"/>
+    <path fill="currentColor" fill-rule="evenodd" d="M0 0h48v48H0zM2.600 2.600V32h42.800V2.600zM12.3 32h7.400l.4 8.500a4.100 4.200 0 0 1-8.200 0zM28.3 32h7.400l.4 8.500a4.100 4.200 0 0 1-8.200 0z"/>
+    <path fill="currentColor" d="M13.6 17.800q2.400-3.200 4.800 0L19.7 32h-7.400zM29.6 17.800q2.400-3.200 4.800 0L35.7 32h-7.400zM23 2h2v5h-2z"/>
+    <path fill="none" stroke="currentColor" stroke-width="1.700" d="M16 17.500C16 9.500 19 6.800 24 6.800s8 2.700 8 10.700"/>
+</svg>
