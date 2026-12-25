@@ -2,6 +2,7 @@
 // What each candle is and costs is written once, on its <li> in index.html.
 
 (() => {
+  let forgot = false; document.addEventListener('forgetful', () => { forgot = true; });
   const MOST = 9;                            // of any one thing
   const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'];
   const cap = text => text[0].toUpperCase() + text.slice(1);
@@ -34,7 +35,8 @@
   // ---------- The box ----------
   const good = t => t && about(t) && Number.isInteger(t.n) && t.n > 0 && t.n <= MOST && (!t.wax || t.wax in WAXES) && (t.id !== 'pair' && t.id !== 'slow' || /^[0-9a-f]{75}$/.test(t.look));
   const same = (a, b) => a.id === b.id && a.wax === b.wax && a.look === b.look;
-  let box = (Array.isArray(notebook.get('box')) ? notebook.get('box') : []).filter(good), guess = false;
+  const readBox = () => (Array.isArray(notebook.get('box')) ? notebook.get('box') : []).filter(good);
+  let box = readBox(), guess = false, before = null;
   const things = $('#things'), bar = $('#box-bar');
 
   function stick(t) {
@@ -64,7 +66,9 @@
       if (had && !n) c.more.focus();
     }
     const parts = box.map(phrase), last = parts.pop(), evenings = Math.round(hours / evening.value);
-    $('#say-box').textContent = some ? `${cap(parts.length ? parts.join(', ') + ' and ' + last : last)}.${hours ? ` That’s ${hours} hours of light${evenings > 1 ? `, or about ${evenings} evenings` : ''}.` : ''}` : 'Nothing in it yet. Tap a plus and it goes in, with a paper animal on the house.';
+    $('.drawer').classList.toggle('full', some);
+    $('#undo').hidden = some || !before;
+    $('#say-box').textContent = some ? `${cap(parts.length ? parts.join(', ') + ' and ' + last : last)}.${hours ? ` That’s ${hours} hours of light${evenings > 1 ? `, or about ${evenings} evenings` : ''}.` : ''}` : before ? 'Emptied. Changed your mind?' : 'Nothing in it yet. Tap a plus on the shelf, or let us choose something for your evening.';
     $('#sum').textContent = rupees(sum); $('#sum').hidden = $('#send').hidden = $('#empty').hidden = !some;
     $('#pick').hidden = some && !guess; $('#pick').textContent = some ? 'Pick again' : 'Pick for me';
     $('#pick').classList.toggle('plain', some); $('#send').textContent = 'Send it to a friend';
@@ -72,7 +76,7 @@
     notebook.set('box', box); lay(added); showBar();
   }
   function put(t) {
-    guess = false;
+    guess = false; before = null;
     const had = box.find(b => same(b, t));
     if (had) { if (had.n >= MOST) return; had.n++; } else box.push({ ...t, n: 1 });
     show(t);
@@ -81,11 +85,11 @@
 
   for (const c of shelf) {
     const b = (cls, text, label, act) => { const e = document.createElement('button'); e.type = 'button'; e.className = cls; e.textContent = text; e.setAttribute('aria-label', label); e.addEventListener('click', act); return e; };
-    const picker = document.createElement('div'); picker.className = 'picker';
+    const picker = $('.picker', c.li);
     c.less = b('less', '−', `Take one ${c.one} out of the box`, () => takeOut(c.id));
     c.shown = document.createElement('span');
     c.more = b('more', '+', `Add ${c.name.toLowerCase()} to your box`, () => put(c.dyed ? { id: c.id, wax: c.wax } : { id: c.id }));
-    picker.append(c.less, c.shown, c.more); c.li.append(picker);
+    picker.replaceChildren(c.less, c.shown, c.more);
   }
 
   // A little reminder of the box, whenever the box itself is out of sight.
@@ -95,14 +99,16 @@
   new IntersectionObserver(([e]) => { shelfSeen = e.isIntersecting || e.boundingClientRect.top < 0; showBar(); }).observe($('.row'));
   bar.addEventListener('click', e => { e.preventDefault(); $('#box').scrollIntoView({ block: 'center' }); $('#box').focus({ preventScroll: true }); });
 
-  $('#empty').addEventListener('click', () => { box = []; guess = false; show(); $('#pick').focus({ preventScroll: true }); });
+  // No "are you sure?": it empties at once, and one tap puts everything back.
+  $('#empty').addEventListener('click', () => { before = box; box = []; guess = false; show(); $('#undo').focus({ preventScroll: true }); });
+  $('#undo').addEventListener('click', () => { box = before; before = null; show(); $('#box').focus({ preventScroll: true }); });
 
   // Something that lasts the evening on the slider, and something small to go with it.
   $('#pick').addEventListener('click', () => {
     const any = list => list[Math.floor(Math.random() * list.length)], hours = +evening.value;
     const main = any(shelf.filter(c => c.burn > hours && c.burn < Math.max(hours * 8, 41))), extra = any(shelf.filter(c => c !== main && c.price < 500));
     box = [main, extra].map(c => c.dyed ? { id: c.id, wax: any(Object.keys(WAXES)), n: 1 } : { id: c.id, n: 1 });
-    guess = true; show(box[0]);
+    guess = true; before = null; show(box[0]);
   });
 
   // ---------- A box in a link ----------
@@ -111,13 +117,20 @@
   $('#send').addEventListener('click', async () => {
     const url = `${location.href.split('#')[0]}#box=${write(box.filter(t => t.id !== 'slow' && t.id !== 'animals'))}`, words = { title: 'Forty Dips', text: 'I packed you a box of candles.', url };
     if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share(words); } catch { /* changed their mind */ } return; }
-    try { await navigator.clipboard.writeText(url); $('#send').textContent = 'Link copied'; } catch { prompt('Copy this link', url); }
+    // Say it's done straight away, and take it back if it wasn't.
+    $('#send').textContent = 'Link copied';
+    try { await navigator.clipboard.writeText(url); } catch { $('#send').textContent = 'Send it to a friend'; prompt('Copy this link', url); }
   });
   let theirs = [];
   function visit() {
     const sent = location.hash.match(/^#box=(.+)$/); if (!sent) return false;
     theirs = read(sent[1]); history.replaceState(null, '', location.href.split('#')[0]);
-    if (!theirs.length) return true;
+    $('#use-theirs').hidden = false; $('#keep-mine').textContent = 'Keep mine';
+    if (!theirs.length) {
+      $('#friend').hidden = false; $('#friend span').textContent = 'That link has lost its box. Ask your friend to send it again.';
+      $('#use-theirs').hidden = true; $('#keep-mine').textContent = 'Never mind';
+    } else if (box.length) $('#friend span').textContent = 'A friend packed a box for you.';
+    if (!theirs.length) { $('#box').scrollIntoView({ block: 'center' }); return true; }
     if (box.length) $('#friend').hidden = false;
     else { box = theirs; show(); $('#friend').hidden = false; $('#friend span').textContent = 'A friend packed this box for you. Change anything you like.'; $('#use-theirs').hidden = true; $('#keep-mine').textContent = 'Lovely'; }
     $('#box').scrollIntoView({ block: 'center' });
@@ -127,7 +140,7 @@
   $('#keep-mine').addEventListener('click', () => { $('#friend').hidden = true; $('#box').focus({ preventScroll: true }); });
 
   // ---------- A closer look ----------
-  const sheet = $('#sheet'); let near = null, dye = null, opener = null;
+  const sheet = $('#sheet'); let near = null, dye = null, opener = null, coming = null;
   function dress(wax) {
     dye = wax; const d = $('.candle', sheet); if (!d) return;
     d.style.setProperty('--wax', `var(--${wax})`);
@@ -135,11 +148,18 @@
   }
   function look() {
     const c = find((location.hash.match(/^#candle\/([\w-]+)$/) || [])[1]);
-    if (!c) { if (sheet.open) shut(); return; }
+    if (!c) { if (sheet.open) shut(); if (/^#candle\//.test(location.hash)) { shut(); $('#candles').scrollIntoView(); } return; }
+    const first = !sheet.open, from = $('.drawing', c.li);
     near = c;
+    if (first) { opener = $('a', c.li); from.style.viewTransitionName = 'candle'; }
+    coming = c;
+    glide(() => {
+      from.style.viewTransitionName = '';
+      if (coming !== c) return;                // closed again, or changed, before it had opened
+      coming = null;
     const big = document.createElement('div'), room = innerWidth > 896 ? 440 : 190;
     big.className = c.li.className.replace('gone', ''); big.style.cssText = `--h:${c.h};--w:${c.w};--burn:1;--evening:0;--cm:${room / Math.max(+c.h, 13)}px`;
-    big.append($('.drawing', c.li).cloneNode(true)); $('.drawing', big).style.height = 'auto'; $('.drawing', big).style.clipPath = 'none';
+    big.append($('.drawing', c.li).cloneNode(true)); $('.drawing', big).style.height = 'auto'; $('.drawing', big).style.viewTransitionName = 'candle'; $('.drawing', big).style.clipPath = 'none';
     $('#close-up').replaceChildren(big);
     $('#sheet-title').textContent = c.name; $('#sheet-line').textContent = c.line; $('#sheet-scent').textContent = c.scent;
     $('#sheet-size').textContent = `${c.h} cm tall, ${c.w} cm across`; $('#sheet-burn').textContent = `${c.burn} hours${c.pieces > 1 ? ' each' : ''}`;
@@ -147,11 +167,14 @@
     $('#sheet-add').textContent = `Put ${c.pieces === 1 ? 'one' : c.pieces === 2 ? 'a pair' : WORDS[c.pieces] || 'ten'} in my box, ${rupees(c.price)}`;
     const next = shelf[(shelf.indexOf(c) + 1) % shelf.length]; $('#sheet-next').textContent = 'Next: ' + next.name.toLowerCase(); $('#sheet-next').href = '#candle/' + next.id;
     dress(c.wax);
-    if (!sheet.open) { opener = $('a', c.li); sheet.showModal(); }
+    if (!sheet.open) sheet.showModal();
     sheet.scrollTop = 0; $('#sheet-title').focus({ preventScroll: true });
+    });
   }
   $$('input[name=dye]').forEach(r => r.addEventListener('change', () => dress(r.value)));
   function shut() {
+    coming = null;
+    const shown = $('.drawing', sheet); if (shown) shown.style.viewTransitionName = '';
     if (/^#candle\//.test(location.hash)) history.replaceState(null, '', location.href.split('#')[0]);
     if (sheet.open) sheet.close();
     opener?.focus({ preventScroll: true });
@@ -159,6 +182,9 @@
   $('#sheet-close').addEventListener('click', shut);
   sheet.addEventListener('click', e => { if (e.target === sheet) shut(); });
   sheet.addEventListener('cancel', e => { e.preventDefault(); shut(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape' && (coming || sheet.open)) { e.preventDefault(); shut(); } });
+  // Some browsers shut it themselves, without asking first. Tidy up after them.
+  sheet.addEventListener('close', () => { if (!sheet.open && !coming && near && location.hash === '#candle/' + near.id) shut(); });
   $('#sheet-add').addEventListener('click', () => { put(near.dyed ? { id: near.id, wax: dye } : { id: near.id }); opener = null; shut(); $('#box').scrollIntoView({ block: 'center' }); $('#box').focus({ preventScroll: true }); });
   addEventListener('hashchange', () => { if (!visit()) look(); });
 
@@ -195,5 +221,13 @@
     }, 1200));
   }
   // If another tab changes the box, follow it.
-  addEventListener('storage', e => { if (e.key === 'forty-dips') location.reload(); });
+  addEventListener('storage', e => {
+    if (e.key !== 'forty-dips') return;
+    notebook.read(); box = readBox(); before = null; guess = false;
+    if (notebook.get('evening') >= 1 && notebook.get('evening') <= 14) { evening.value = notebook.get('evening'); burn(); }
+    show(); document.dispatchEvent(new Event('synced')); hello();
+  });
+  // Everything still works when a browser refuses to remember. It only needs saying.
+  document.addEventListener('forgetful', () => { $('#box-note').textContent = 'This browser won’t let us remember things, so your box will be empty next time.'; }, { once: true });
+  if (forgot) document.dispatchEvent(new Event('forgetful'));
 })();

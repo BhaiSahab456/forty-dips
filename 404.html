@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>This one’s gone out, Forty Dips</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#182B50">
+<link rel="icon" href="/forty-dips/logo.svg" type="image/svg+xml">
+<style>
+@font-face { font-family: Shrikhand; src: url(/forty-dips/fonts/shrikhand.woff2) format('woff2'); font-display: swap; }
+@font-face { font-family: Hind; font-weight: 700; src: url(/forty-dips/fonts/hind-700.woff2) format('woff2'); font-display: swap; }
+@view-transition { navigation: auto; }
+* { box-sizing: border-box; margin: 0; }
+body { display: grid; grid-template-rows: 1fr 9rem; min-height: 100svh; background: linear-gradient(#182B50 calc(100% - 9rem), #25486A calc(100% - 9rem) calc(100% - 8.2rem), #0D2238 calc(100% - 8.2rem)); color: #FFF1D0; font: 700 1.2rem/1.5 Hind, 'Segoe UI', system-ui, sans-serif; }
+main { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 2rem; width: min(68rem, 100%); margin: 0 auto; padding: 3rem clamp(1.25rem, 5vw, 4rem) 0; }
+div { align-self: center; padding-bottom: 2rem; }
+h1 { font: 400 min(clamp(3rem, 8vw, 6.2rem), 17vw)/.98 Shrikhand, Georgia, serif; text-wrap: balance; }
+p { max-width: 26rem; margin: 1.2rem 0 1.6rem; }
+a { display: inline-flex; align-items: center; min-height: 3.1rem; padding: .3rem 1.6rem; border-radius: .5rem; background: #FFF1D0; color: #2E0711; text-decoration: none; }
+a:hover { background: #EFC45F; } a:focus-visible { outline: 3px solid #FFF1D0; outline-offset: 3px; }
+svg { width: clamp(9rem, 24vw, 17rem); margin-bottom: -4.5rem; overflow: visible; }
+.smoke { fill: none; stroke: #8FA9CC; stroke-width: 4; stroke-linecap: round; animation: drift 5s ease-in-out infinite alternate; transform-origin: 75px 56px; }
+@keyframes drift { from { transform: skewX(-5deg); opacity: .35; } to { transform: skewX(6deg); opacity: .8; } }
+@media (max-width: 44rem) { main { grid-template-columns: 1fr; gap: 0; } div { align-self: end; } svg { justify-self: center; } }
+@media (prefers-reduced-motion: reduce) { .smoke { animation: none; } }
+</style>
+</head>
+<body>
+<main>
+  <div>
+    <h1>This one’s gone out</h1>
+    <p>There’s no page at this address. The shop is still open, and the matches are on the table.</p>
+    <a href="/forty-dips/">Back to the light</a>
+  </div>
+  <svg viewBox="0 0 150 210" aria-hidden="true"><path class="smoke" d="M75 52c-14-14 12-22 0-38s10-22 2-36"/><path d="M122 176c26-12 30 22 4 18" fill="none" stroke="#3E7FA3" stroke-width="7"/><ellipse cx="75" cy="192" rx="58" ry="15" fill="#2F6A8C"/><ellipse cx="75" cy="187" rx="58" ry="14" fill="#8CC3DE"/><ellipse cx="75" cy="186" rx="44" ry="9" fill="#5FA6CB"/><path d="M63 74q12-7 24 0l3 90H60z" fill="#B3263A"/><path d="M80 71q5 1 7 3l3 90H80z" fill="#7A1424"/><path d="M54 160h42l-3 26q-18 6-36 0z" fill="#5FA6CB"/><path d="M80 160h16l-3 26-13 3z" fill="#2F6A8C"/><ellipse cx="75" cy="160" rx="21" ry="5" fill="#8CC3DE"/><path d="M75 74V56" stroke="#F07A12" stroke-width="3.500" stroke-linecap="round"/></svg>
+</main>
+</body>
+</html>

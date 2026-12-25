@@ -14,7 +14,8 @@ const Rack = (() => {
   let quick = starter();
 
   // Pair two: slow. One dip a day in whatever wax is in the pot that day. Missing a day never takes anything away.
-  let diary = (Array.isArray(notebook.get('slow')) ? notebook.get('slow') : []).filter(e => Array.isArray(e) && e[1] in WAXES && e[2] >= 0 && e[2] < 1).slice(0, FULL);
+  const readDiary = () => (Array.isArray(notebook.get('slow')) ? notebook.get('slow') : []).filter(e => Array.isArray(e) && e[1] in WAXES && e[2] >= 0 && e[2] < 1).slice(0, FULL);
+  let diary = readDiary();
   const slowPair = () => { const p = Wax.bare(); diary.forEach(([, w, from]) => Wax.coat(p, w, from)); p.dips = diary.length; p.waxes = [...new Set(diary.map(e => e[1]))]; return p; };
   let slow = slowPair();
 
@@ -46,6 +47,7 @@ const Rack = (() => {
   }
   function paint() {
     frame = 0; if (!g) return;
+    stage.classList.add('drawn');
     ctx.clearRect(0, 0, g.w, g.h); ctx.save(); ctx.beginPath(); ctx.rect(0, 0, g.w, g.surface); ctx.clip();
     for (const [slot, p] of others) { const x = g.cx + slot * g.step; if (x > g.spread * .4 && x < g.w + g.spread) hang(p, x, 0); }
     if (offset > 0) { ctx.fillStyle = '#6B3A10'; ctx.fillRect(g.cx - 2, 0, 4, offset + 4); }
@@ -105,6 +107,7 @@ const Rack = (() => {
     take.textContent = isSlow ? 'Put it in my box' : 'Put the pair in my box, ₹520';
     setPot(isSlow ? potOn(TODAY) : ($('input[name=pot]:checked')?.value || 'oxblood'));
     if (g) lower(0); tell();
+    document.documentElement.classList.remove('slowly');
   }
   function setPot(name) {
     wax = name;
@@ -129,6 +132,7 @@ const Rack = (() => {
   fresh.addEventListener('click', () => { cancelAnimationFrame(raise); touched.clear(); quick = starter(); lower(0); tell(); });
   $$('input[name=pot]').forEach(r => { r.checked = r.value === wax; r.addEventListener('change', () => setPot(r.value)); });
   $$('input[name=mode]').forEach(r => r.addEventListener('change', () => setMode(r.value)));
+  document.addEventListener('synced', () => { diary = readDiary(); slow = slowPair(); setMode(mode); });
   document.addEventListener('light', later);
 
   setMode(diary.length && !(notebook.get('slowTaken') && slow.dips >= FULL) ? 'slow' : 'today');

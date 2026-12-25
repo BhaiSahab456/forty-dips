@@ -174,7 +174,9 @@ const room = (() => {
   new ResizeObserver(measure).observe(el);
   document.fonts?.ready.then(measure);
   // The room is dark for a moment, then somebody finds the matches.
-  if (STILL.matches) light(true); else { light(false); setTimeout(() => light(true), 650); }
+  page.classList.add('js', 'ready');
+  if (STILL.matches) light(true); else { light(false); setTimeout(() => light(true), 450); }
+  document.addEventListener('synced', week);
 
   return { light, get lit() { return lit; } };
 })();

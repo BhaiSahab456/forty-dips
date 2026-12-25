@@ -27,16 +27,29 @@ const potOn = day => Object.keys(WAXES)[(day * 2) % 5];
 // The shop's memory. It lives in this browser only and is never sent anywhere.
 const notebook = (() => {
   let page = {};
-  try { page = JSON.parse(localStorage.getItem('forty-dips')) || {}; } catch { /* first visit, or storage is off */ }
-  if (typeof page !== 'object' || Array.isArray(page)) page = {};
+  const read = () => {
+    try { page = JSON.parse(localStorage.getItem('forty-dips')) || {}; } catch { page = {}; /* first visit, or storage is off */ }
+    if (typeof page !== 'object' || Array.isArray(page)) page = {};
+  };
+  read();
   return {
+    read,
     get: name => page[name],
     set(name, value) {
       page[name] = value;
-      try { localStorage.setItem('forty-dips', JSON.stringify(page)); } catch { /* fine, we just won't remember */ }
+      try { localStorage.setItem('forty-dips', JSON.stringify(page)); } catch { document.dispatchEvent(new Event('forgetful')); }
     },
   };
 })();
+
+// Change something with a short, smooth hand-over, where the browser can. Everywhere else it simply changes.
+function glide(change) {
+  if (!document.startViewTransition || STILL.matches || document.hidden) return change();
+  document.documentElement.classList.add('gliding');
+  const move = document.startViewTransition(change);
+  move.ready.catch(() => { /* a newer change took over */ });
+  move.finished.catch(() => {}).then(() => document.documentElement.classList.remove('gliding'));
+}
 
 // Open or closed, by the clock on Peg Lane.
 const HOURS = { days: [4, 5, 6, 0], opens: 10, closes: 18, zone: 'Asia/Kolkata' };   // 0 is Sunday
